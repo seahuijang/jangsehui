@@ -230,6 +230,7 @@ table.pgrid .del:hover{color:var(--red)}
   <div class="top-logo">SQE Tools</div>
   <div class="tabs">
     <div class="tab active" data-page="capa" onclick="showPage('capa')">CAPA 관리</div>
+    <div class="tab" data-page="area" onclick="showPage('area')">입고지 CAPA</div>
     <div class="tab" data-page="order" onclick="showPage('order')">발주 V2</div>
     <div class="tab" data-page="rts" onclick="showPage('rts')">회송/폐기 이슈</div>
     <div class="tab" data-page="goods" onclick="showPage('goods')">상품 등록</div>
@@ -289,24 +290,6 @@ table.pgrid .del:hover{color:var(--red)}
     <div id="capaResults" style="margin-top:14px"></div>
   </div>
 
-  <!-- 입고지별 CAPA 현황 -->
-  <div class="card" id="areaCapaCard">
-    <div class="card-title">입고지별 CAPA 현황 (기간 표)</div>
-    <p class="hint" style="margin-bottom:10px">입고지를 행으로, 날짜를 열로 놓고 일별 CAPA의 <b>잔여/전체</b> 수량을 한 표로 보여 줍니다. 조회만 하며 데이터를 바꾸지 않습니다. 위에서 <b>임직원 로그인</b>을 한 뒤 조회해 주세요. RMS에 로그인하면 CAPA가 없는 입고지도 함께 표시됩니다.</p>
-    <div class="grid4" style="margin-bottom:10px">
-      <div class="field"><label>시작일</label><input id="areaDateFrom" type="date"/></div>
-      <div class="field"><label>종료일</label><input id="areaDateTo" type="date"/></div>
-      <div class="field"><label>출고방법</label><select id="areaShipFilter" onchange="renderAreaCapa()"><option value="">전체</option><option value="CAR">차량</option><option value="PARCEL">택배</option></select></div>
-      <div class="field"><label>입고대행</label><select id="areaWpFilter" onchange="renderAreaCapa()"><option value="">전체</option><option value="false">N</option><option value="true">Y</option></select></div>
-    </div>
-    <div class="grid2" style="margin-bottom:14px">
-      <div class="field"><label>입고지 (FC)</label><select id="areaFcFilter" onchange="renderAreaCapa()"><option value="">전체</option></select></div>
-      <div class="field"><label>표시 수량</label><select id="areaQtyMode" onchange="renderAreaCapa()"><option value="both">SKU · Unit 모두</option><option value="sku">SKU만</option><option value="unit">Unit만</option></select></div>
-    </div>
-    <button class="btn btn-primary btn-full" onclick="loadAreaCapa()" id="areaCapaBtn">입고지별 CAPA 조회</button>
-    <div id="areaCapaResult" style="margin-top:14px"></div>
-  </div>
-
   <!-- CAPA 증량 -->
   <div class="card" id="capaBoostCard" style="display:none">
     <div class="card-title">CAPA 증량 (기존 운영시간 수량 변경)</div>
@@ -326,6 +309,38 @@ table.pgrid .del:hover{color:var(--red)}
   <div class="log-area" id="capa-log-area">
     <div class="log-head"><span>CAPA 로그</span><button class="log-clear" onclick="$('capa-log-list').innerHTML=''">지우기</button></div>
     <ul class="log-list" id="capa-log-list"></ul>
+  </div>
+</div>
+
+<!-- ═══════════ PAGE: 입고지 CAPA ═══════════ -->
+<div class="page" id="page-area">
+
+  <div class="card">
+    <div class="card-title">임직원 로그인</div>
+    <p class="hint" style="margin-bottom:8px">CAPA 관리 탭에서 이미 로그인했다면 그대로 사용됩니다.</p>
+    <div class="login-row">
+      <div class="field"><label>이메일</label><input id="areaEmpEmail" type="email" placeholder="파트너포털 임직원 이메일"/></div>
+      <button class="btn btn-primary" id="areaEmpLoginBtn" onclick="areaEmpLogin()">로그인</button>
+    </div>
+    <div id="areaLoginState" style="font-size:12px;color:var(--text3);margin-top:8px">미로그인</div>
+  </div>
+
+  <!-- 입고지별 CAPA 현황 -->
+  <div class="card" id="areaCapaCard">
+    <div class="card-title">입고지별 CAPA 현황</div>
+    <p class="hint" style="margin-bottom:10px">입고지를 행으로, 날짜를 열로 놓고 일별 CAPA의 <b>잔여/전체</b> 수량을 한 표로 보여 줍니다. 조회만 하며 데이터를 바꾸지 않습니다. CAPA 관리 탭에서 RMS에 로그인하면 CAPA가 없는 입고지도 함께 표시됩니다.</p>
+    <div class="grid4" style="margin-bottom:10px">
+      <div class="field"><label>시작일</label><input id="areaDateFrom" type="date"/></div>
+      <div class="field"><label>종료일</label><input id="areaDateTo" type="date"/></div>
+      <div class="field"><label>출고방법</label><select id="areaShipFilter" onchange="renderAreaCapa()"><option value="">전체</option><option value="CAR">차량</option><option value="PARCEL">택배</option></select></div>
+      <div class="field"><label>입고대행</label><select id="areaWpFilter" onchange="renderAreaCapa()"><option value="">전체</option><option value="false">N</option><option value="true">Y</option></select></div>
+    </div>
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="field"><label>입고지 (FC)</label><select id="areaFcFilter" onchange="renderAreaCapa()"><option value="">전체</option></select></div>
+      <div class="field"><label>표시 수량</label><select id="areaQtyMode" onchange="renderAreaCapa()"><option value="both">SKU · Unit 모두</option><option value="sku">SKU만</option><option value="unit">Unit만</option></select></div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="loadAreaCapa()" id="areaCapaBtn">입고지별 CAPA 조회</button>
+    <div id="areaCapaResult" style="margin-top:14px"></div>
   </div>
 </div>
 
@@ -690,7 +705,7 @@ function setEnv(name){
   document.querySelectorAll(".env-chip").forEach(function(c){c.classList.toggle("active",c.dataset.env===name)});
   var e=getEnv();
   // 기본 계정 업데이트 (CAPA 탭)
-  $("empEmail").value=e.empEmail;$("rmsId").value=e.rmsId;$("rmsPw").value=e.rmsPw;
+  $("empEmail").value=e.empEmail;$("areaEmpEmail").value=e.empEmail;$("rmsId").value=e.rmsId;$("rmsPw").value=e.rmsPw;
   // V2
   $("v2empEmail").value=e.empEmail;$("supLoginId").value=e.supId;$("supPassword").value=e.supPw;
   // 토큰 초기화
@@ -969,7 +984,7 @@ async function v2CheckCapa(shipFilter){
     el.style.display="block";
   }
 }
-function updateLoginStatus(){var parts=[];if(empToken)parts.push('<span class="on">●</span> CAPA');if(v2empToken)parts.push('<span class="on">●</span> V2');if(rmsToken)parts.push('<span class="on">●</span> RMS');$("loginStatus").innerHTML=parts.join(" ")||"미로그인"}
+function updateLoginStatus(){if($("areaLoginState"))$("areaLoginState").innerHTML=empToken?'<span style="color:var(--green)">● 로그인됨</span> '+xmlEsc(empName_||""):"미로그인";var parts=[];if(empToken)parts.push('<span class="on">●</span> CAPA');if(v2empToken)parts.push('<span class="on">●</span> V2');if(rmsToken)parts.push('<span class="on">●</span> RMS');$("loginStatus").innerHTML=parts.join(" ")||"미로그인"}
 
 var TIME_POINTS=[];
 for(var h=0;h<24;h++)for(var m=0;m<60;m+=30)TIME_POINTS.push(String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"));
@@ -1100,6 +1115,9 @@ async function loadAreaCapa(){
   }catch(e){slog("입고지별 CAPA 조회 실패: "+e.message,"err");$("areaCapaResult").innerHTML='<div style="font-size:12px;color:var(--red)">조회에 실패했습니다: '+xmlEsc(e.message)+'</div>'}
   finally{btn.disabled=false;btn.textContent="입고지별 CAPA 조회"}
 }
+async function areaEmpLogin(){var em=$("areaEmpEmail").value.trim()||$("empEmail").value.trim();if(!em){alert("이메일 입력");return}
+  var b=$("areaEmpLoginBtn");b.disabled=true;$("empEmail").value=em;
+  try{await doEmpLogin()}finally{b.disabled=false;updateLoginStatus()}}
 // 조회해 둔 데이터를 입고지 × 날짜 표로 만든다 (필터를 바꿔도 다시 조회하지 않는다)
 function buildAreaCapaRows(data,f,areas){
   var rows={};
