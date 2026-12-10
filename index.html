@@ -289,6 +289,24 @@ table.pgrid .del:hover{color:var(--red)}
     <div id="capaResults" style="margin-top:14px"></div>
   </div>
 
+  <!-- 입고지별 CAPA 현황 -->
+  <div class="card" id="areaCapaCard" style="display:none">
+    <div class="card-title">입고지별 CAPA 현황 (기간 표)</div>
+    <p class="hint" style="margin-bottom:10px">입고지를 행으로, 날짜를 열로 놓고 일별 CAPA의 <b>잔여/전체</b> 수량을 한 표로 보여 줍니다. 조회만 하며 데이터를 바꾸지 않습니다. RMS에 로그인하면 CAPA가 없는 입고지도 함께 표시됩니다.</p>
+    <div class="grid4" style="margin-bottom:10px">
+      <div class="field"><label>시작일</label><input id="areaDateFrom" type="date"/></div>
+      <div class="field"><label>종료일</label><input id="areaDateTo" type="date"/></div>
+      <div class="field"><label>출고방법</label><select id="areaShipFilter" onchange="renderAreaCapa()"><option value="">전체</option><option value="CAR">차량</option><option value="PARCEL">택배</option></select></div>
+      <div class="field"><label>입고대행</label><select id="areaWpFilter" onchange="renderAreaCapa()"><option value="">전체</option><option value="false">N</option><option value="true">Y</option></select></div>
+    </div>
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="field"><label>입고지 (FC)</label><select id="areaFcFilter" onchange="renderAreaCapa()"><option value="">전체</option></select></div>
+      <div class="field"><label>표시 수량</label><select id="areaQtyMode" onchange="renderAreaCapa()"><option value="both">SKU · Unit 모두</option><option value="sku">SKU만</option><option value="unit">Unit만</option></select></div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="loadAreaCapa()" id="areaCapaBtn">입고지별 CAPA 조회</button>
+    <div id="areaCapaResult" style="margin-top:14px"></div>
+  </div>
+
   <!-- CAPA 증량 -->
   <div class="card" id="capaBoostCard" style="display:none">
     <div class="card-title">CAPA 증량 (기존 운영시간 수량 변경)</div>
@@ -686,6 +704,8 @@ function setEnv(name){
   $("capaResults").innerHTML="";$("capaRegArea").innerHTML="";
   if($("rmsStatus"))$("rmsStatus").innerHTML="";
   $("capaDateFrom").value=dateStr(1);$("capaDateTo").value=dateStr(1);
+  $("areaCapaCard").style.display="none";$("areaCapaResult").innerHTML="";areaCapaData=null;
+  $("areaDateFrom").value=dateStr(0);$("areaDateTo").value=dateStr(6);
   if($("capa-log-list"))$("capa-log-list").innerHTML="";
   // V2 입력 초기화
   $("searchSupplier").value="";$("searchGoods").value="";
@@ -967,7 +987,7 @@ async function doEmpLogin(){var email=$("empEmail").value.trim();if(!email){aler
   try{var res=await fetch(getEnv().admin+"/api-authorization/supervisor/v1/employee/fake-signin/email/"+encodeURIComponent(email),{method:"GET",headers:{"accept":"application/json"}});var json=await res.json();if(!json.token)throw new Error("토큰 없음");
     empToken=json.token;var p=decodeJWT(empToken);empName_=(p&&p.name)||email;empCode_=(p&&p.emplCode)||"";
     $("empName").textContent=empName_;$("empCode").textContent=empCode_||email;$("empAvatar").textContent=empName_.slice(-2);$("empCard").classList.add("show");
-    $("capaQueryCard").style.display="block";
+    $("capaQueryCard").style.display="block";$("areaCapaCard").style.display="block";
     btn.textContent="재발급";btn.disabled=false;updateLoginStatus();
     // CAPA 조회용 도크 로드
     if(!Object.keys(docksByCenterRaw).length){
@@ -1051,6 +1071,92 @@ async function checkCapa(){var df=$("capaDateFrom").value,dt=$("capaDateTo").val
     $("capaRegArea").innerHTML='<div class="card" style="border-color:var(--green);margin-bottom:14px;text-align:center"><div style="color:var(--green);font-size:13px;margin-bottom:8px">모든 입고지에 CAPA가 확인되었습니다.</div><button class="btn btn-sm" onclick="renderCapaRegForms(Object.keys(capaResults));this.parentElement.style.display=\'none\'">그래도 수동 등록하기</button></div>';
   } else $("capaRegArea").innerHTML='';
   $("capaCheckBtn").disabled=false;$("capaCheckBtn").textContent="CAPA 조회"}
+
+// ═══════════ 입고지별 CAPA 현황 (기간 표) ═══════════
+var areaCapaData=null;
+var AREA_CAPA_MAX_DAYS=31;
+async function loadAreaCapa(){
+  var df=$("areaDateFrom").value,dt=$("areaDateTo").value;
+  if(!df||!dt||dt<df){alert("조회 시작일·종료일을 확인해 주세요");return}
+  if(!empToken){alert("임직원 로그인이 먼저 필요합니다");return}
+  var dates=[];var cur=new Date(df),end=new Date(dt);
+  while(cur<=end){dates.push(cur.toISOString().split("T")[0]);cur.setDate(cur.getDate()+1)}
+  if(dates.length>AREA_CAPA_MAX_DAYS){alert("한 번에 "+AREA_CAPA_MAX_DAYS+"일까지만 조회할 수 있습니다");return}
+  var btn=$("areaCapaBtn");btn.disabled=true;btn.textContent="조회 중...";
+  try{
+    var r=await api(getEnv().admin+"/api-purchase/supervisor/v2/purchase-order-plan-goods/receiving/daily-capa?scheduledReceivingDateFrom="+df+"&scheduledReceivingDateTo="+dt,{headers:{Authorization:"Bearer "+empToken}});
+    if(r.status===401){$("areaCapaResult").innerHTML='<div style="font-size:12px;color:var(--red)">임직원 로그인이 만료되었습니다. 위에서 다시 로그인한 뒤 조회해 주세요.</div>';return}
+    if(r.status!==200){$("areaCapaResult").innerHTML='<div style="font-size:12px;color:var(--red)">조회에 실패했습니다 (HTTP '+r.status+'). CAPA 로그를 확인해 주세요.</div>';slog("입고지별 CAPA 조회 실패: HTTP "+r.status+" "+JSON.stringify(r.data).substring(0,200),"err");return}
+    var capas=r.data&&r.data.data&&r.data.data.receivingDailyCapas||[];
+    areaCapaData={dates:dates,capas:capas};
+    // 센터 선택지: 조회 결과 + RMS 입고지에서 모은다 (고른 값은 유지)
+    var fcs={};capas.forEach(function(c){if(c.fulfillmentCenter)fcs[c.fulfillmentCenter]=true});
+    rmsAreas.forEach(function(a){if(a.warehouse)fcs[a.warehouse]=true});
+    var sel=$("areaFcFilter"),keep=sel.value,wn=window._capaWhNames||{};
+    sel.innerHTML='<option value="">전체</option>'+Object.keys(fcs).sort().map(function(fc){return'<option value="'+xmlEsc(fc)+'">'+xmlEsc(wn[fc]?wn[fc]+" ("+fc+")":fc)+'</option>'}).join("");
+    if(keep&&fcs[keep])sel.value=keep;
+    slog("입고지별 CAPA 조회: "+df+" ~ "+dt+" ("+capas.length+"건)","ok");
+    renderAreaCapa();
+  }catch(e){slog("입고지별 CAPA 조회 실패: "+e.message,"err");$("areaCapaResult").innerHTML='<div style="font-size:12px;color:var(--red)">조회에 실패했습니다: '+xmlEsc(e.message)+'</div>'}
+  finally{btn.disabled=false;btn.textContent="입고지별 CAPA 조회"}
+}
+// 조회해 둔 데이터를 입고지 × 날짜 표로 만든다 (필터를 바꿔도 다시 조회하지 않는다)
+function buildAreaCapaRows(data,f,areas){
+  var rows={};
+  data.capas.forEach(function(c){
+    if(f.ship&&c.rmsShippingProcess!==f.ship)return;
+    if(f.wp!==""&&String(!!c.hasWaypoint)!==f.wp)return;
+    if(f.fc&&c.fulfillmentCenter!==f.fc)return;
+    var k=c.fulfillmentCenter+"|"+c.dock+"|"+c.rmsShippingProcess+"|"+(c.hasWaypoint?"1":"0");
+    if(!rows[k])rows[k]={fc:c.fulfillmentCenter,dock:c.dock,ship:c.rmsShippingProcess,wp:!!c.hasWaypoint,byDate:{}};
+    var d=rows[k].byDate[c.scheduledReceivingDate];
+    if(!d)d=rows[k].byDate[c.scheduledReceivingDate]={aS:0,tS:0,aU:0,tU:0};
+    d.aS+=Number(c.availableSkuCapa)||0;d.tS+=Number(c.totalSkuCapa)||0;
+    d.aU+=Number(c.availableUnitCapa)||0;d.tU+=Number(c.totalUnitCapa)||0;
+  });
+  var list=Object.keys(rows).map(function(k){return rows[k]});
+  // RMS 입고지 가운데 이 조건의 CAPA가 하나도 없는 곳은 빈 행으로 넣는다
+  var has={};list.forEach(function(x){has[x.fc+"|"+x.dock]=true});
+  (areas||[]).forEach(function(a){
+    if(!a.warehouse||(f.fc&&a.warehouse!==f.fc))return;
+    if(!has[a.warehouse+"|"+a.code]){has[a.warehouse+"|"+a.code]=true;list.push({fc:a.warehouse,dock:a.code,ship:null,wp:null,byDate:{},empty:true})}
+  });
+  list.sort(function(a,b){return (a.fc+"|"+a.dock+"|"+(a.ship||"")+"|"+(a.wp?"1":"0")).localeCompare(b.fc+"|"+b.dock+"|"+(b.ship||"")+"|"+(b.wp?"1":"0"))});
+  return list;
+}
+function areaCapaColor(a,t){if(!(t>0)||a<=0)return"var(--red)";return a/t<0.2?"var(--amber)":"var(--green)"}
+function renderAreaCapa(){
+  if(!areaCapaData)return;
+  var f={ship:$("areaShipFilter").value,wp:$("areaWpFilter").value,fc:$("areaFcFilter").value},mode=$("areaQtyMode").value;
+  var list=buildAreaCapaRows(areaCapaData,f,rmsAreas),dates=areaCapaData.dates;
+  if(!list.length){$("areaCapaResult").innerHTML='<div style="font-size:12px;color:var(--red)">이 기간·조건에 해당하는 CAPA가 없습니다.'+(rmsToken?"":" RMS에 로그인하면 CAPA가 없는 입고지 목록도 함께 볼 수 있습니다.")+'</div>';return}
+  var wn=window._capaWhNames||{},an={};rmsAreas.forEach(function(a){an[a.code]=a.name});
+  var td='style="padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:right"';
+  var tl='style="padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:left"';
+  var bg="background:var(--surface)";
+  var fmt=function(n){return Number(n).toLocaleString("ko-KR")};
+  var nEmpty=list.filter(function(x){return x.empty}).length,nArea={};list.forEach(function(x){nArea[x.fc+"|"+x.dock]=true});
+  var h='<div style="font-size:11px;color:var(--text3);margin-bottom:8px">입고지 '+Object.keys(nArea).length+'곳 · '+dates[0]+' ~ '+dates[dates.length-1]+' ('+dates.length+'일)'
+    +(nEmpty?' · <span style="color:var(--red)">CAPA 없는 입고지 '+nEmpty+'곳</span>':'')
+    +' · 칸 표기: 잔여/전체 · <span style="color:var(--green)">●</span> 여유 <span style="color:var(--amber)">●</span> 잔여 20% 미만 <span style="color:var(--red)">●</span> 소진 또는 없음</div>';
+  h+='<div style="overflow:auto;max-height:520px"><table style="border-collapse:collapse;font-size:11px;width:100%">'
+    +'<tr style="position:sticky;top:0;z-index:2;'+bg+'"><th '+tl+'>입고지 (FC)</th><th '+tl+'>입고지상세</th><th '+tl+'>조건</th>';
+  dates.forEach(function(d){var day=new Date(d+"T00:00:00").getDay();var dl=["일","월","화","수","목","금","토"][day];
+    h+='<th '+td+'><span style="color:'+(day===0?"var(--red)":day===6?"var(--indigo)":"inherit")+'">'+d.substring(5)+'('+dl+')</span></th>'});
+  h+='</tr>';
+  list.forEach(function(x){
+    h+='<tr><td '+tl+'>'+xmlEsc(wn[x.fc]?wn[x.fc]+" ("+x.fc+")":x.fc)+'</td><td '+tl+'><b>'+xmlEsc(an[x.dock]?an[x.dock]+" ("+x.dock+")":x.dock)+'</b></td>'
+      +'<td '+tl+'>'+(x.empty?'<span style="color:var(--red)">CAPA 없음</span>':(x.ship==="PARCEL"?"택배":"차량")+' · 대행 '+(x.wp?"Y":"N"))+'</td>';
+    dates.forEach(function(d){var c=x.byDate[d];
+      if(!c){h+='<td '+td+'><span style="color:var(--red);opacity:.7">–</span></td>';return}
+      var parts=[];
+      if(mode!=="unit")parts.push('<div style="color:'+areaCapaColor(c.aS,c.tS)+'">'+(mode==="both"?'<span style="opacity:.6">SKU </span>':'')+fmt(c.aS)+'/'+fmt(c.tS)+'</div>');
+      if(mode!=="sku")parts.push('<div style="color:'+areaCapaColor(c.aU,c.tU)+'">'+(mode==="both"?'<span style="opacity:.6">Unit </span>':'')+fmt(c.aU)+'/'+fmt(c.tU)+'</div>');
+      h+='<td '+td+'>'+parts.join("")+'</td>'});
+    h+='</tr>'});
+  h+='</table></div>';
+  $("areaCapaResult").innerHTML=h;
+}
 
 // ═══════════ CAPA 일괄 등록 폼 ═══════════
 // ═══════════ CAPA 증량 ═══════════
@@ -1740,7 +1846,7 @@ async function runAll(){if(!v2empToken)return;
   }catch(e){log("❌ "+e.message,"err")}finally{btn.disabled=false;btn.textContent="전체 플로우 실행"}}
 
 // ═══════════ 초기화 ═══════════
-document.addEventListener("DOMContentLoaded",function(){$("recvDate").value=dateStr(1);$("capaDateFrom").value=dateStr(1);$("capaDateTo").value=dateStr(1);$("empEmail").addEventListener("keydown",function(e){if(e.key==="Enter")doEmpLogin()})});
+document.addEventListener("DOMContentLoaded",function(){$("recvDate").value=dateStr(1);$("capaDateFrom").value=dateStr(1);$("capaDateTo").value=dateStr(1);$("areaDateFrom").value=dateStr(0);$("areaDateTo").value=dateStr(6);$("empEmail").addEventListener("keydown",function(e){if(e.key==="Enter")doEmpLogin()})});
 initCenters();updateLoginStatus();refreshSupSelects();
 
 // 거래명세서 병합 모달
