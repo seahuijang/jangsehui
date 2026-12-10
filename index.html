@@ -290,9 +290,9 @@ table.pgrid .del:hover{color:var(--red)}
   </div>
 
   <!-- 입고지별 CAPA 현황 -->
-  <div class="card" id="areaCapaCard" style="display:none">
+  <div class="card" id="areaCapaCard">
     <div class="card-title">입고지별 CAPA 현황 (기간 표)</div>
-    <p class="hint" style="margin-bottom:10px">입고지를 행으로, 날짜를 열로 놓고 일별 CAPA의 <b>잔여/전체</b> 수량을 한 표로 보여 줍니다. 조회만 하며 데이터를 바꾸지 않습니다. RMS에 로그인하면 CAPA가 없는 입고지도 함께 표시됩니다.</p>
+    <p class="hint" style="margin-bottom:10px">입고지를 행으로, 날짜를 열로 놓고 일별 CAPA의 <b>잔여/전체</b> 수량을 한 표로 보여 줍니다. 조회만 하며 데이터를 바꾸지 않습니다. 위에서 <b>임직원 로그인</b>을 한 뒤 조회해 주세요. RMS에 로그인하면 CAPA가 없는 입고지도 함께 표시됩니다.</p>
     <div class="grid4" style="margin-bottom:10px">
       <div class="field"><label>시작일</label><input id="areaDateFrom" type="date"/></div>
       <div class="field"><label>종료일</label><input id="areaDateTo" type="date"/></div>
@@ -704,7 +704,7 @@ function setEnv(name){
   $("capaResults").innerHTML="";$("capaRegArea").innerHTML="";
   if($("rmsStatus"))$("rmsStatus").innerHTML="";
   $("capaDateFrom").value=dateStr(1);$("capaDateTo").value=dateStr(1);
-  $("areaCapaCard").style.display="none";$("areaCapaResult").innerHTML="";areaCapaData=null;
+  $("areaCapaResult").innerHTML="";areaCapaData=null;
   $("areaDateFrom").value=dateStr(0);$("areaDateTo").value=dateStr(6);
   if($("capa-log-list"))$("capa-log-list").innerHTML="";
   // V2 입력 초기화
@@ -987,7 +987,7 @@ async function doEmpLogin(){var email=$("empEmail").value.trim();if(!email){aler
   try{var res=await fetch(getEnv().admin+"/api-authorization/supervisor/v1/employee/fake-signin/email/"+encodeURIComponent(email),{method:"GET",headers:{"accept":"application/json"}});var json=await res.json();if(!json.token)throw new Error("토큰 없음");
     empToken=json.token;var p=decodeJWT(empToken);empName_=(p&&p.name)||email;empCode_=(p&&p.emplCode)||"";
     $("empName").textContent=empName_;$("empCode").textContent=empCode_||email;$("empAvatar").textContent=empName_.slice(-2);$("empCard").classList.add("show");
-    $("capaQueryCard").style.display="block";$("areaCapaCard").style.display="block";
+    $("capaQueryCard").style.display="block";
     btn.textContent="재발급";btn.disabled=false;updateLoginStatus();
     // CAPA 조회용 도크 로드
     if(!Object.keys(docksByCenterRaw).length){
