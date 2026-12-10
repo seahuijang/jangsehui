@@ -10,38 +10,47 @@
 :root{
   --bg:#111318;--surface:#1a1d27;--surface2:#22263a;
   --border:#2e3348;--border2:#3d4260;
-  --text:#eaecf5;--text2:#9599b3;--text3:#5c6080;
+  --text:#eaecf5;--text2:#b0b4cc;--text3:#8388a8;--placeholder:#666b8a;
   --primary:#a78bfa;--primary-dim:#1e1540;--primary-light:#c4b5fd;
   --green:#34d399;--green-dim:#0d2e23;
   --amber:#fbbf24;--amber-dim:#342a0b;
   --red:#fb7185;--red-dim:#350d18;
-  --indigo:#818cf8;--indigo-dim:#1a1d40;
+  --indigo:#60a5fa;--indigo-dim:#11233f;
+  --rms:#22d3ee;--rms-dim:#0a2a33;
   --radius:12px;--radius-sm:8px;
 }
+html{color-scheme:dark;scrollbar-color:var(--border2) transparent}
+*{scrollbar-width:thin}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:14px;min-height:100vh}
 
 /* 탭 헤더 */
-.top{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;position:sticky;top:0;z-index:10}
-.top-logo{font-size:15px;font-weight:700;color:var(--primary-light);padding:14px 0;margin-right:32px;letter-spacing:-.3px}
-.tabs{display:flex;gap:0}
-.tab{padding:14px 20px;font-size:13px;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
-.tab:hover{color:var(--text2)}
+.top{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+.top-logo{font-size:15px;font-weight:700;color:var(--primary-light);padding:14px 0;margin-right:24px;letter-spacing:-.3px;white-space:nowrap}
+.tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;min-width:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:14px 16px;font-size:14px;font-weight:600;color:var(--text3);cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;font-family:inherit;white-space:nowrap;transition:color .15s,border-color .15s}
+.tab:hover{color:var(--text)}
 .tab.active{color:var(--primary-light);border-bottom-color:var(--primary)}
-.top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:12px;padding:8px 0}
+.env-label{font-size:11px;color:var(--text3);font-weight:600}
 .env-badge{background:var(--primary-dim);color:var(--primary);font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid var(--primary);letter-spacing:.5px}
-.env-selector{display:flex;gap:4px}
-.env-chip{font-size:10px;font-weight:600;padding:3px 8px;border-radius:12px;cursor:pointer;border:1px solid var(--border2);color:var(--text3);transition:all .12s;letter-spacing:.3px}
-.env-chip:hover{border-color:var(--primary);color:var(--text2)}
+.env-selector{display:flex;gap:4px;align-items:center}
+.env-chip{font-size:11px;font-weight:600;padding:5px 10px;border-radius:12px;cursor:pointer;background:none;font-family:inherit;border:1px solid var(--border2);color:var(--text3);transition:all .12s;letter-spacing:.3px}
+.env-chip:hover{border-color:var(--primary);color:var(--text)}
 .env-chip.active{background:var(--primary-dim);color:var(--primary-light);border-color:var(--primary)}
-.login-status{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+body[data-env="dev"] .top{box-shadow:inset 0 3px 0 var(--amber)}
+body[data-env="dev"] .env-chip.active{background:var(--amber-dim);color:var(--amber);border-color:var(--amber)}
+body[data-env="dev"] .env-label{color:var(--amber)}
+.login-status{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;white-space:nowrap}
 .login-status .on{color:var(--green)}
 
-.page{display:none;padding:28px 24px 80px;max-width:960px;margin:0 auto}
+.page{display:none;padding:28px 24px 80px;max-width:1040px;margin:0 auto}
+#page-area{max-width:1440px}
 .page.active{display:block}
 
 /* 섹션 */
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;margin-bottom:16px}
-.card-title{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.card-title{font-size:14px;font-weight:700;letter-spacing:-.01em;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px}
 .card-title::before{content:'';width:3px;height:14px;background:var(--primary);border-radius:2px}
 .card-title .num{background:var(--primary-dim);color:var(--primary-light);border:1px solid var(--primary);border-radius:5px;padding:1px 8px;font-size:11px;font-family:'JetBrains Mono',monospace}
 .card.amber{border-color:var(--amber)}
@@ -51,7 +60,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-seri
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
 .grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px}
 .field{display:flex;flex-direction:column;gap:5px}
-.field label{font-size:11px;color:var(--text2);font-weight:500;letter-spacing:.02em}
+.field label{font-size:12px;color:var(--text2);font-weight:500;letter-spacing:.02em}
 
 input[type="text"],input[type="email"],input[type="number"],input[type="password"],input[type="date"],select{
   background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
@@ -60,33 +69,39 @@ input[type="text"],input[type="email"],input[type="number"],input[type="password
 input[type="date"],input[type="number"]{font-family:'JetBrains Mono',monospace;color-scheme:dark}
 select{color-scheme:dark;cursor:pointer}
 input:focus,select:focus{border-color:var(--primary)}
-input::placeholder{color:var(--text3)}
+:focus-visible{outline:2px solid var(--primary-light);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(167,139,250,.25)}
+input::placeholder{color:var(--placeholder)}
 input[readonly]{opacity:.6}
 
-.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border:none;border-radius:var(--radius-sm);font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:10px 20px;border:none;border-radius:var(--radius-sm);font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
 .btn:disabled{opacity:.35;cursor:not-allowed}
-.btn-primary{background:var(--primary);color:#fff}
-.btn-primary:hover:not(:disabled){background:#9678f0}
+.btn-primary{background:var(--primary);color:#16112e}
+.btn-primary:hover:not(:disabled){background:var(--primary-light)}
 .btn-green{background:var(--green);color:#111}
 .btn-green:hover:not(:disabled){background:#2cc98a}
 .btn-amber{background:var(--amber);color:#111}
 .btn-amber:hover:not(:disabled){background:#f0b020}
+.btn-rms{background:var(--rms);color:#06222a}
+.btn-rms:hover:not(:disabled){background:#67e3f5}
 .btn-outline{background:transparent;color:var(--primary-light);border:1px solid var(--primary)}
 .btn-outline:hover:not(:disabled){background:var(--primary-dim)}
 .btn-full{width:100%}
+.btn-sm{padding:7px 14px;font-size:12px}
 .btn-lg{padding:14px 24px;font-size:15px;border-radius:var(--radius)}
 
 /* 로그인 카드 */
 .login-row{display:flex;gap:10px;align-items:flex-end}
 .login-row .field{flex:1}
+.login-row .btn{min-height:40px;flex-shrink:0}
 .auth-card{display:none;margin-top:12px;padding:12px 16px;border-radius:var(--radius-sm);align-items:center;gap:10px}
 .auth-card.show{display:flex}
 .auth-card.emp{background:var(--green-dim);border:1px solid var(--green)}
 .auth-card.sup{background:var(--indigo-dim);border:1px solid var(--indigo)}
-.auth-card.rms{background:var(--amber-dim);border:1px solid var(--amber)}
+.auth-card.rms{background:var(--rms-dim);border:1px solid var(--rms)}
 .avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
 .avatar.emp{background:var(--green-dim);border:1px solid var(--green);color:var(--green)}
-.avatar.rms{background:var(--amber-dim);border:1px solid var(--amber);color:var(--amber)}
+.avatar.rms{background:var(--rms-dim);border:1px solid var(--rms);color:var(--rms)}
 
 /* 칩 */
 .chip-grid{display:flex;flex-wrap:wrap;gap:8px}
@@ -97,14 +112,14 @@ input[readonly]{opacity:.6}
 
 .dock-section{display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--border)}
 .dock-section.show{display:block}
-.dock-label{font-size:10px;color:var(--text3);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+.dock-label{font-size:11px;color:var(--text3);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
 .dock-rows{display:flex;flex-direction:column;gap:10px}
 .dock-row{display:flex;align-items:center;gap:12px}
 .dock-row-label{font-size:12px;font-weight:600;color:var(--text2);font-family:'JetBrains Mono',monospace;min-width:90px}
 .dock-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
 .dock-chip{padding:5px 14px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text3);transition:all .12s;user-select:none;font-family:'JetBrains Mono',monospace}
-.dock-chip:hover{border-color:var(--amber);color:var(--text2)}
-.dock-chip.active{background:var(--amber-dim);color:var(--amber);border-color:var(--amber)}
+.dock-chip:hover{border-color:var(--primary);color:var(--text)}
+.dock-chip.active{background:var(--primary-dim);color:var(--primary-light);border-color:var(--primary)}
 .dock-chip.default{font-family:'Noto Sans KR',sans-serif}
 
 /* CAPA 결과 */
@@ -119,12 +134,12 @@ input[readonly]{opacity:.6}
 .reg-card h4{font-size:13px;font-weight:600;color:var(--amber);margin-bottom:14px}
 .reg-sub{font-size:11px;font-weight:700;color:var(--text2);margin:14px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
 .day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:8px}
-.day-grid label{font-size:9px;color:var(--text3);text-align:center;font-weight:600}
+.day-grid label{font-size:11px;color:var(--text3);text-align:center;font-weight:600}
 .day-grid input{width:100%;text-align:center;padding:6px 2px;font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'JetBrains Mono',monospace}
 
 /* 플로우바 */
 .flow-bar{display:flex;align-items:center;gap:0;margin-bottom:24px;overflow-x:auto;padding-bottom:4px}
-.flow-step{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--text3);white-space:nowrap}
+.flow-step{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text3);white-space:nowrap}
 .flow-step .dot{width:22px;height:22px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'JetBrains Mono',monospace;flex-shrink:0}
 .flow-step.done .dot{background:var(--green-dim);border-color:var(--green);color:var(--green)}
 .flow-step.done{color:var(--green)}
@@ -132,14 +147,18 @@ input[readonly]{opacity:.6}
 .flow-step.active{color:var(--primary-light)}
 .flow-arrow{color:var(--text3);font-size:13px;padding:0 8px;flex-shrink:0}
 
+.flow-bar{scrollbar-width:none}
+.flow-bar::-webkit-scrollbar{display:none}
+
 /* 로그 */
 .log-area{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-top:16px;display:none}
-.log-head{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.log-head{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
 .log-head::before{content:'';width:3px;height:12px;background:var(--primary);border-radius:2px;margin-right:8px}
-.log-clear{font-size:10px;color:var(--text3);background:none;border:1px solid var(--border);border-radius:4px;padding:2px 8px;cursor:pointer}
+.log-clear{font-size:11px;color:var(--text2);background:none;border:1px solid var(--border2);border-radius:4px;padding:3px 10px;cursor:pointer}
+.log-clear:hover{color:var(--text);border-color:var(--text3)}
 .log-list{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:400px;overflow-y:auto}
-.log-list li{font-family:'JetBrains Mono',monospace;font-size:11px;padding:8px 12px;border-radius:var(--radius-sm);border-left:3px solid transparent;line-height:1.5}
-.log-list li.info{background:rgba(129,140,248,.08);border-color:var(--indigo);color:var(--text2)}
+.log-list li{font-family:'JetBrains Mono',monospace;font-size:12px;padding:8px 12px;border-radius:var(--radius-sm);border-left:3px solid transparent;line-height:1.5}
+.log-list li.info{background:rgba(96,165,250,.08);border-color:var(--indigo);color:var(--text2)}
 .log-list li.ok{background:var(--green-dim);border-color:var(--green);color:var(--green)}
 .log-list li.err{background:var(--red-dim);border-color:var(--red);color:var(--red)}
 .log-list li.warn{background:var(--amber-dim);border-color:var(--amber);color:var(--amber)}
@@ -153,10 +172,12 @@ input[readonly]{opacity:.6}
 
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.hint{font-size:12px;color:var(--text2);margin-top:4px}
+.hint{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.6}
 .divider{height:1px;background:var(--border);margin:16px 0}
 
-@media(max-width:700px){.grid2,.grid3,.grid4{grid-template-columns:1fr}.login-row{flex-direction:column}}
+@media(max-width:900px){.grid4{grid-template-columns:1fr 1fr}.tabs{order:3;width:100%;margin:0 -8px}.top-right{flex:1;justify-content:flex-end}}
+@media(max-width:700px){.grid2,.grid3,.grid4{grid-template-columns:1fr}.login-row{flex-direction:column;align-items:stretch}.top,.page{padding-left:14px;padding-right:14px}.card{padding:18px 16px}.login-status{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.spinner{animation-duration:1.5s}}
 
 /* 거래명세서 병합 모달 */
 .merge-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:100;justify-content:center;align-items:center}
@@ -182,7 +203,7 @@ input[readonly]{opacity:.6}
 .merge-btns{display:flex;gap:8px;justify-content:flex-end}
 .merge-btns button{padding:8px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;border:none}
 .merge-btns .btn-cancel{background:var(--surface2);color:var(--text2)}
-.merge-btns .btn-confirm{background:var(--primary);color:#fff}
+.merge-btns .btn-confirm{background:var(--primary);color:#16112e}
 .merge-btns .btn-confirm:disabled{opacity:.4;cursor:not-allowed}
 
 /* 상품 등록 탭 */
@@ -228,22 +249,22 @@ table.pgrid .del:hover{color:var(--red)}
 <!-- 탭 헤더 -->
 <div class="top">
   <div class="top-logo">SQE Tools</div>
-  <div class="tabs">
-    <div class="tab active" data-page="capa" onclick="showPage('capa')">CAPA 관리</div>
-    <div class="tab" data-page="area" onclick="showPage('area')">입고지 CAPA</div>
-    <div class="tab" data-page="order" onclick="showPage('order')">발주 V2</div>
-    <div class="tab" data-page="rts" onclick="showPage('rts')">회송/폐기 이슈</div>
-    <div class="tab" data-page="goods" onclick="showPage('goods')">상품 등록</div>
-  </div>
+  <nav class="tabs" aria-label="도구">
+    <button type="button" class="tab active" data-page="capa" onclick="showPage('capa')">CAPA 관리</button>
+    <button type="button" class="tab" data-page="area" onclick="showPage('area')">입고지 CAPA</button>
+    <button type="button" class="tab" data-page="order" onclick="showPage('order')">발주 V2</button>
+    <button type="button" class="tab" data-page="rts" onclick="showPage('rts')">회송/폐기 이슈</button>
+    <button type="button" class="tab" data-page="goods" onclick="showPage('goods')">상품 등록</button>
+  </nav>
   <div class="top-right">
     <span class="login-status" id="loginStatus"></span>
-    <div class="env-selector">
-      <div class="env-chip active" data-env="STG" onclick="setEnv('STG')">STG</div>
-      <div class="env-chip" data-env="DEV01" onclick="setEnv('DEV01')">DEV01</div>
-      <div class="env-chip" data-env="DEV02" onclick="setEnv('DEV02')">DEV02</div>
-      <div class="env-chip" data-env="DEV03" onclick="setEnv('DEV03')">DEV03</div>
-      <div class="env-chip" data-env="DEV04" onclick="setEnv('DEV04')">DEV04</div>
-      <div class="env-chip" data-env="DEV05" onclick="setEnv('DEV05')">DEV05</div>
+    <div class="env-selector"><span class="env-label">환경</span>
+      <button type="button" class="env-chip active" data-env="STG" onclick="setEnv('STG')">STG</button>
+      <button type="button" class="env-chip" data-env="DEV01" onclick="setEnv('DEV01')">DEV01</button>
+      <button type="button" class="env-chip" data-env="DEV02" onclick="setEnv('DEV02')">DEV02</button>
+      <button type="button" class="env-chip" data-env="DEV03" onclick="setEnv('DEV03')">DEV03</button>
+      <button type="button" class="env-chip" data-env="DEV04" onclick="setEnv('DEV04')">DEV04</button>
+      <button type="button" class="env-chip" data-env="DEV05" onclick="setEnv('DEV05')">DEV05</button>
     </div>
   </div>
 </div>
@@ -268,9 +289,9 @@ table.pgrid .del:hover{color:var(--red)}
     <div class="login-row">
       <div class="field"><label>ID</label><input id="rmsId" type="text" value="seahui.jang1"/></div>
       <div class="field"><label>비밀번호</label><input id="rmsPw" type="password" value="1234"/></div>
-      <button class="btn btn-amber" id="rmsLoginBtn" onclick="doRmsLogin()">로그인</button>
+      <button class="btn btn-rms" id="rmsLoginBtn" onclick="doRmsLogin()">로그인</button>
     </div>
-    <div class="auth-card rms" id="rmsCard"><div class="avatar rms">R</div><div><p style="font-size:13px;color:var(--amber);font-weight:500">RMS 연결됨</p><span style="font-size:11px;color:var(--text3)" id="rmsDetail">-</span></div></div>
+    <div class="auth-card rms" id="rmsCard"><div class="avatar rms">R</div><div><p style="font-size:13px;color:var(--rms);font-weight:500">RMS 연결됨</p><span style="font-size:11px;color:var(--text3)" id="rmsDetail">-</span></div></div>
   </div>
 
   <!-- CAPA 조회 -->
@@ -460,9 +481,9 @@ table.pgrid .del:hover{color:var(--red)}
     <div class="login-row">
       <div class="field"><label>ID</label><input id="rtsRmsId" type="text" value="seahui.jang1"/></div>
       <div class="field"><label>비밀번호</label><input id="rtsRmsPw" type="password" value="1234"/></div>
-      <button class="btn btn-amber" style="height:38px;flex-shrink:0" id="rtsLoginBtn" onclick="rtsLogin()">로그인</button>
+      <button class="btn btn-rms" style="height:38px;flex-shrink:0" id="rtsLoginBtn" onclick="rtsLogin()">로그인</button>
     </div>
-    <div class="auth-card rms" id="rtsRmsCard"><div class="avatar rms">R</div><div><p style="font-size:13px;color:var(--amber);font-weight:500">RMS 연결됨</p><span style="font-size:11px;color:var(--text3)" id="rtsRmsDetail">-</span></div></div>
+    <div class="auth-card rms" id="rtsRmsCard"><div class="avatar rms">R</div><div><p style="font-size:13px;color:var(--rms);font-weight:500">RMS 연결됨</p><span style="font-size:11px;color:var(--text3)" id="rtsRmsDetail">-</span></div></div>
   </div>
 
   <!-- 2. 발주 선택 -->
@@ -675,6 +696,9 @@ table.pgrid .del:hover{color:var(--red)}
 <script>
 // ═══════════ 탭 ═══════════
 function showPage(name){
+  if(!document.getElementById("page-"+name))name="capa";
+  try{history.replaceState(null,"","#"+name)}catch(e){}
+  window.scrollTo(0,0);
   document.querySelectorAll(".page").forEach(function(p){p.classList.remove("active")});
   document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active")});
   $("page-"+name).classList.add("active");
@@ -685,23 +709,24 @@ function showPage(name){
 // ═══════════ 환경 설정 ═══════════
 var currentEnv="STG";
 var ENV={
-  STG:{admin:"https://escm-api-admin.stg.kurly.services",escm:"https://api.escm.stg.kurly.com",rms:"https://inbound-api.rms.stg.kurly.services",
+  STG:{admin:"https://escm-api-admin.stg.kurly.services",escm:"https://api.escm.stg.kurly.com",rms:"https://inbound-api.stg.kurly.services",
     empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang1",rmsPw:"1234",supId:"vd5783.02",supPw:"1234"},
-  DEV01:{admin:"https://escm-api01.dev.kurly.services",escm:"https://escm-api01.dev.kurly.services",rms:"https://inbound-api.rms.dev.kurly.services",
-    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang",rmsPw:"tpgmlqkqh12!",supId:"vd3596.01",supPw:"1234"},
-  DEV02:{admin:"https://escm-api02.dev.kurly.services",escm:"https://escm-api02.dev.kurly.services",rms:"https://inbound-api.rms.dev.kurly.services",
-    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang",rmsPw:"tpgmlqkqh12!",supId:"vd3596.01",supPw:"1234"},
-  DEV03:{admin:"https://escm-api03.dev.kurly.services",escm:"https://escm-api03.dev.kurly.services",rms:"https://inbound-api.rms.dev.kurly.services",
-    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang",rmsPw:"tpgmlqkqh12!",supId:"vd3596.01",supPw:"1234"},
-  DEV04:{admin:"https://escm-api04.dev.kurly.services",escm:"https://escm-api04.dev.kurly.services",rms:"https://inbound-api.rms.dev.kurly.services",
-    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang",rmsPw:"tpgmlqkqh12!",supId:"vd3596.01",supPw:"1234"},
-  DEV05:{admin:"https://escm-api05.dev.kurly.services",escm:"https://escm-api05.dev.kurly.services",rms:"https://inbound-api.rms.dev.kurly.services",
-    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang",rmsPw:"tpgmlqkqh12!",supId:"vd3596.01",supPw:"1234"},
+  DEV01:{admin:"https://escm-api01.dev.kurly.services",escm:"https://escm-api01.dev.kurly.services",rms:"https://inbound-api.dev.kurly.services",
+    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang_super",rmsPw:"tpgml12!",supId:"vd3596.01",supPw:"1234"},
+  DEV02:{admin:"https://escm-api02.dev.kurly.services",escm:"https://escm-api02.dev.kurly.services",rms:"https://inbound-api.dev.kurly.services",
+    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang_super",rmsPw:"tpgml12!",supId:"vd3596.01",supPw:"1234"},
+  DEV03:{admin:"https://escm-api03.dev.kurly.services",escm:"https://escm-api03.dev.kurly.services",rms:"https://inbound-api.dev.kurly.services",
+    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang_super",rmsPw:"tpgml12!",supId:"vd3596.01",supPw:"1234"},
+  DEV04:{admin:"https://escm-api04.dev.kurly.services",escm:"https://escm-api04.dev.kurly.services",rms:"https://inbound-api.dev.kurly.services",
+    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang_super",rmsPw:"tpgml12!",supId:"vd3596.01",supPw:"1234"},
+  DEV05:{admin:"https://escm-api05.dev.kurly.services",escm:"https://escm-api05.dev.kurly.services",rms:"https://inbound-api.dev.kurly.services",
+    empEmail:"seahui.jang@kurlycorp.com",rmsId:"seahui.jang_super",rmsPw:"tpgml12!",supId:"vd3596.01",supPw:"1234"},
 };
 function getEnv(){return ENV[currentEnv]||ENV.STG}
 function setEnv(name){
   console.log("[setEnv] 환경 전환:",name);
   currentEnv=name;
+  document.body.dataset.env=name==="STG"?"stg":"dev";
   document.querySelectorAll(".env-chip").forEach(function(c){c.classList.toggle("active",c.dataset.env===name)});
   var e=getEnv();
   // 기본 계정 업데이트 (CAPA 탭)
@@ -2245,6 +2270,9 @@ function rtsReset(){
   rtsSetConfirm(true);rtsSetAssign("one");
   $("rtsRunBtn").disabled=true;$("rtsRunBtn").textContent="발주 불러오기 후 실행 가능";
 }
+// 주소의 #탭이름으로 마지막에 보던 탭을 복원한다
+(function(){var h=location.hash.slice(1);if(h&&document.getElementById("page-"+h))showPage(h)})();
+window.addEventListener("hashchange",function(){var h=location.hash.slice(1);if(h&&document.getElementById("page-"+h)&&!document.getElementById("page-"+h).classList.contains("active"))showPage(h)});
 </script>
 
 <!-- 거래명세서 병합 선택 모달 -->
