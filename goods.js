@@ -119,24 +119,27 @@
       var r = await call(ESCM + "/api/v3/goods?searchField=goodsCode&searchWord=" + encodeURIComponent(code) + "&currentPage=1&limit=5", { token: token, bearer: true });
       return Array.isArray(r.data) ? (r.data.find(function (x) { return x.goodsCode === code; }) || null) : null;
     },
-    createEstimate: async function (token, supplierId, estimateName, lines) {
+    createEstimate: async function (token, supplierId, estimateName, lines, type, toDate) {
       var kst = function (d) { return new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 19); };
-      var from = kst(new Date());
+      var now = new Date(), from = kst(now);
+      type = type === "EVENT" ? "EVENT" : "NORMAL";
+      // 일반은 종료일 9999년, 이벤트는 입력한 종료일(비우면 화면 기본값과 같은 30일 뒤)
+      var to = type !== "EVENT" ? "9999" + from.slice(4) : toDate ? toDate + from.slice(10) : kst(new Date(now.getTime() + 30 * 86400e3));
       var body = {
         estimateId: 0, supplierId: supplierId, estimateName: estimateName, estimateCode: "", estimateCodeSupplier: "",
-        requestDate: from, priceFromDate: from, priceToDate: "9999" + from.slice(4), del: false,
+        requestDate: from, priceFromDate: from, priceToDate: to, del: false,
         goodsEstimateDTOList: lines.map(function (l) {
           var g = l.goods, p = Number(l.price), tax = g.taxation === "TAXED" ? Math.round(p * 0.1) : 0;
           return {
             goodsEstimateId: 0, estimateId: 0, goodsId: g.goodsId, goodsName: g.goodsName, goodsCode: g.goodsCode,
             unit: g.unit, boxPerQnty: g.boxPerQnty != null ? g.boxPerQnty : g.boxPerQuantity, price: String(p), taxPrice: tax, totalPrice: p + tax,
             applicatedPrice: 0, currentPrice: 0, currentEventPrice: 0, remarks: "", approvalStatus: "TEMP",
-            priceChangeReason: null, disabledPriceChangeReason: true, estimateType: "NORMAL", taxation: g.taxation,
+            priceChangeReason: null, disabledPriceChangeReason: true, estimateType: type, taxation: g.taxation,
             netWeight: g.boxNetWeight != null ? g.boxNetWeight : g.netWeight, grossWeight: g.boxGrossWeight != null ? g.boxGrossWeight : g.grossWeight, // 화면은 박스 중량을 보낸다
             kurlyManagerMd: g.kurlyManagerMd, kurlyManagerSupport: g.kurlyManagerSupport
           };
         }),
-        approvalDTOList: [], estimateType: "NORMAL", approvalStatus: "BEFORE_APPROVAL_MD"
+        approvalDTOList: [], estimateType: type, approvalStatus: "BEFORE_APPROVAL_MD"
       };
       var r = await call(ESCM + "/api/v2/estimates", { method: "POST", token: token, bearer: true, body: body });
       if (r.status !== 200 && r.status !== 201) throw new Error("견적서 등록 실패: " + r.status + " " + JSON.stringify(r.data).slice(0, 300));
@@ -296,6 +299,7 @@
     return Array.from({ length: n }, function (_, i) { return { code: m[1] + String(Number(m[2]) + i).padStart(m[2].length, "0"), name: "", tax: "", price: "" }; });
   }
   function rows() { return (manualRows || autoRows()).filter(function (r) { return r.code; }); }
+  function ymd(add) { var d = new Date(Date.now() + add * 86400e3), p = function (n) { return String(n).padStart(2, "0"); }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
   function namePrefix() { return el("gdPrefix").value.trim() || "QA_대량_" + today() + "_"; }
   function renderGrid() {
     var list = manualRows || autoRows(), codes = list.map(function (r) { return r.code; });
@@ -351,6 +355,12 @@
     var badPrice = items.filter(function (x) { return x.price && !/^\d[\d,]*$/.test(x.price); }).map(function (x) { return x.code; });
     if (badPrice.length) msgs.push("공급가는 숫자만: " + badPrice.slice(0, 3).join(", "));
     if (!(Number(el("gdPrice").value) > 0) && items.some(function (x) { return !x.price; })) msgs.push("기본 공급가를 입력하세요");
+    if (el("gdEstType").value === "EVENT") {
+      var to = el("gdEstTo").value;
+      if (!to) msgs.push("이벤트 종료일을 입력하세요");
+      else if (to < ymd(0)) msgs.push("이벤트 종료일은 오늘 이후여야 합니다");
+      else if (to > ymd(92)) msgs.push("이벤트 기간은 최대 92일입니다(" + ymd(92) + "까지)");
+    }
     el("gdCountMsg").textContent = items.length ? items.length + "개: " + codes[0] + (items.length > 1 ? " ~ " + codes[codes.length - 1] : "") + (manualRows ? " (직접 입력 목록)" : "") : "";
     if (!/@/.test(el("gdMdEmail").value)) msgs.push("담당 MD 파트너포털 이메일을 입력하세요");
     var tok = cleanToken(el("gdOpsToken").value), exp = tokenExp(tok);
@@ -376,7 +386,7 @@
       orderDays: daysVal("orderDays"), deliveryDays: daysVal("deliveryDays"),
       taxType: el("gdTax").value, storageType: el("gdStorage").value || "냉장",
       expirationDays: Number(el("gdExp").value), sellAvailableDays: Number(el("gdAvail").value), sellDeadlineDays: Number(el("gdDead").value),
-      price: Number(el("gdPrice").value), proposalName: el("gdProposal").value.trim(), opsToken: cleanToken(el("gdOpsToken").value), opsId: el("gdOpsId").value.trim(), opsPw: el("gdOpsPw").value
+      price: Number(el("gdPrice").value), estimateType: el("gdEstType").value === "EVENT" ? "EVENT" : "NORMAL", estimateTo: el("gdEstTo").value, proposalName: el("gdProposal").value.trim(), opsToken: cleanToken(el("gdOpsToken").value), opsId: el("gdOpsId").value.trim(), opsPw: el("gdOpsPw").value
     };
     c.mdCode = codeOf(lookup.md, c.mdName);
     c.amdCode = codeOf(lookup.amd, c.amdName) || c.mdCode;
@@ -385,7 +395,7 @@
   }
   function saveForm() {
     var f = {};
-    ["gdSupId", "gdOpsId", "gdCount", "gdPrefix", "gdTax", "gdStorage", "gdExp", "gdAvail", "gdDead", "gdShip", "gdLead", "gdMoq", "gdCapa", "gdPrice", "gdMdEmail"].forEach(function (id) { f[id] = el(id).value; });
+    ["gdSupId", "gdOpsId", "gdCount", "gdPrefix", "gdTax", "gdStorage", "gdExp", "gdAvail", "gdDead", "gdShip", "gdLead", "gdMoq", "gdCapa", "gdPrice", "gdEstType", "gdMdEmail"].forEach(function (id) { f[id] = el(id).value; });
     f.mdName = el("gdMd").value; f.amdName = el("gdAmd").value; f.poName = el("gdPo").value;
     f.orderDays = daysVal("orderDays"); f.deliveryDays = daysVal("deliveryDays");
     saveJson(FORM_KEY, f);
@@ -506,7 +516,7 @@
         if (miss.length) glog("3분 안에 파트너포털로 안 넘어온 상품은 빼고 진행: " + miss.join(", "), "warn");
         var lines = goods.filter(function (r) { return r.g; }).map(function (r) { return { goods: r.g, price: r.x.price || cfg.price }; });
         if (!lines.length) throw new Stop("파트너포털에 넘어온 상품이 없습니다");
-        var est = await api.createEstimate(sup.token, sup.supplierId, state.proposalName, lines);
+        var est = await api.createEstimate(sup.token, sup.supplierId, state.proposalName, lines, cfg.estimateType, cfg.estimateTo);
         state.estimateCode = est && est.estimateCode;
         if (!state.estimateCode) {
           var emp = await api.staffLogin(cfg.mdEmail);
@@ -514,7 +524,7 @@
           state.estimateCode = hit && hit.estimateCode;
         }
         if (!state.estimateCode) throw new Stop("등록한 견적서 코드를 찾지 못했습니다");
-        glog("견적서 등록: " + state.estimateCode + " — " + lines.length + "건, MD 승인대기", "ok");
+        glog("견적서 등록(" + (cfg.estimateType === "EVENT" ? "이벤트, ~" + cfg.estimateTo : "일반") + "): " + state.estimateCode + " — " + lines.length + "건, MD 승인대기", "ok");
       },
       approve: async function () {
         var emp = await api.staffLogin(cfg.mdEmail);
@@ -622,6 +632,17 @@
     el("gdOpsLoginBtn").addEventListener("click", doOpsLogin);
     el("gdOpsPw").addEventListener("keydown", function (e) { if (e.key === "Enter") doOpsLogin(); });
     el("gdMd").addEventListener("change", onMdChange);
+    var estHint = function () {
+      var ev = el("gdEstType").value === "EVENT";
+      el("gdEstToField").style.display = ev ? "" : "none";
+      el("gdEstGrid").className = ev ? "grid4" : "grid3";
+      el("gdEstTo").min = ymd(0); el("gdEstTo").max = ymd(92);
+      if (ev && !el("gdEstTo").value) el("gdEstTo").value = ymd(30);
+      el("gdEstHint").textContent = ev
+        ? "이벤트 견적, 유효기간은 오늘 ~ 입력한 종료일로 등록됩니다. 과세 상품은 세액 10%를 붙입니다."
+        : "일반 견적, 유효기간은 오늘 ~ 9999-오늘로 등록됩니다. 과세 상품은 세액 10%를 붙입니다.";
+    };
+    el("gdEstType").addEventListener("change", function () { estHint(); validate(); }); estHint();
     el("gdGridBody").addEventListener("change", function (e) {
       var k = e.target.dataset.k; if (!k) return;
       toManual();

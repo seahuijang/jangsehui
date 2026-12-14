@@ -649,11 +649,13 @@ table.pgrid .del:hover{color:var(--red)}
 
   <div class="card">
     <div class="card-title"><span class="num">4</span>파트너포털 견적</div>
-    <div class="grid2">
+    <div class="grid3" id="gdEstGrid">
+      <div class="field"><label>단가 유형</label><select id="gdEstType"><option value="NORMAL">일반</option><option value="EVENT">이벤트</option></select></div>
+      <div class="field" id="gdEstToField" style="display:none"><label>이벤트 종료일 (최대 92일)</label><input type="date" id="gdEstTo"></div>
       <div class="field"><label>공급가 (VAT 제외, 기본)</label><input type="number" id="gdPrice" value="10000"></div>
       <div class="field"><label>견적제안서명 (20자)</label><input type="text" id="gdProposal" maxlength="20" placeholder="비우면 자동"></div>
     </div>
-    <p class="hint">일반 견적, 유효기간은 오늘 ~ 9999-오늘로 등록됩니다. 과세 상품은 세액 10%를 붙입니다.</p>
+    <p class="hint" id="gdEstHint">일반 견적, 유효기간은 오늘 ~ 9999-오늘로 등록됩니다. 과세 상품은 세액 10%를 붙입니다.</p>
   </div>
 
   <div class="card">
