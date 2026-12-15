@@ -1,12 +1,11 @@
 // ═══════════ 상품 등록 탭 (STG 전용, 화면 조작 없이 API로만) ═══════════
-// 컬리옵스: 로그인(또는 붙여 넣은 토큰) 확인 → 상품 엑셀 업로드 → 공급 정보 엑셀 업로드 → 승인 → 활성화
+// 컬리옵스: 붙여 넣은 토큰 확인 → 상품 엑셀 업로드 → 공급 정보 엑셀 업로드 → 승인 → 활성화
 // 파트너포털: 공급사 로그인 → 견적서 등록 → 담당 MD 로그인 → 견적 승인 → 발주 가능 확인
 // 엑셀은 브라우저에서 만든다(index.html 의 zipStore 사용). 진행 상태는 이 브라우저(localStorage)에만 남는다.
 (function () {
   var ESCM = "https://api.escm.stg.kurly.com";
   var ADMIN = "https://escm-api-admin.stg.kurly.services";
   var OPS_GW = "https://kurly-ops-gateway.stg.kurly.services/api-lip";
-  var OPS_IAM = "https://ops-iam.stg.kurly.services";
   var STATE_KEY = "goodsRegState", FORM_KEY = "goodsRegForm";
 
   var STEPS = [["register", "상품 등록", "1. 컬리옵스 상품 등록"], ["supply", "공급 정보", "2. 컬리옵스 공급 정보 등록"], ["activate", "승인·활성화", "3. 컬리옵스 상품 승인·활성화"],
@@ -157,25 +156,6 @@
       var r = await call(ESCM + "/api/v2/estimates/status", { method: "PUT", token: token, bearer: true, body: { approvalType: "ESTIMATE", targetId: estimateId, approvalStatus: "APPROVED", goodsEstimateDTOs: list } });
       if (r.status !== 200 || (r.data && r.data.approvalStatus && r.data.approvalStatus !== "APPROVED")) throw new Error("견적 승인 실패: " + r.status + " " + JSON.stringify(r.data).slice(0, 150));
     },
-    // 컬리옵스 로그인 → accessToken. 같은 계정이 다른 곳에 로그인돼 있으면 사용자에게 물은 뒤에만 강제 로그인한다
-    opsLogin: async function (id, password) {
-      var tryLogin = async function (force) {
-        var r = await call(OPS_IAM + "/v1/login", { method: "POST", body: { id: id, password: password, forceLogin: force } });
-        return r;
-      };
-      var msgOf = function (r) { var d = r.data || {}; return (d.data && d.data.message) || d.message || (d.error && d.error.message) || r.status; };
-      var r = await tryLogin(false);
-      var token = r.data && r.data.data && r.data.data.accessToken;
-      if (!token && r.status < 500 && /로그인|session|중복|already/i.test(JSON.stringify(r.data))) {
-        if (!confirm("컬리옵스 응답: " + msgOf(r) + "\n\n같은 계정이 다른 곳에 로그인되어 있으면 그쪽 로그인이 끊깁니다. 강제로 로그인할까요?")) throw new Error("로그인을 취소했습니다");
-        r = await tryLogin(true);
-        token = r.data && r.data.data && r.data.data.accessToken;
-      }
-      // 컬리옵스 로그인 서버는 등록되지 않은 페이지 주소에서 온 로그인을 막는다(2006)
-      if (!token && r.data && r.data.failCode === 2006) { var oe = new Error("컬리옵스 로그인 서버가 이 페이지 주소에서의 로그인을 허용하지 않습니다(2006). 아래 '토큰 직접 붙여 넣기'를 이용하세요"); oe.originBlocked = true; throw oe; }
-      if (!token) throw new Error("컬리옵스 로그인 실패(" + id + "): " + msgOf(r) + (r.data && r.data.failCode ? " [" + r.data.failCode + "]" : ""));
-      return token;
-    },
     ops: async function (token, url, opt) {
       opt = opt || {};
       var headers = { accept: "application/json", authorization: "Bearer " + token };
@@ -183,7 +163,7 @@
       var res = await fetch(OPS_GW + url, { method: opt.method || "GET", headers: headers, body: opt.form || (opt.body ? JSON.stringify(opt.body) : undefined) });
       var text = await res.text(), data;
       try { data = JSON.parse(text); } catch (e) { data = { _raw: text.slice(0, 300) }; }
-      if (res.status === 401) throw new Error("컬리옵스 토큰이 만료됐거나 다른 곳에서 같은 계정으로 다시 로그인했습니다(401). 5번 로그인 정보에서 컬리옵스에 다시 로그인하세요");
+      if (res.status === 401) throw new Error("컬리옵스 토큰이 만료됐거나 다른 곳에서 같은 계정으로 다시 로그인했습니다(401). 5번 로그인 정보에서 토큰을 다시 복사해 넣으세요");
       return { status: res.status, data: data };
     },
     opsUpload: async function (token, url, blob, fileName) {
@@ -366,9 +346,8 @@
     el("gdCountMsg").textContent = items.length ? items.length + "개: " + codes[0] + (items.length > 1 ? " ~ " + codes[codes.length - 1] : "") + (manualRows ? " (직접 입력 목록)" : "") : "";
     if (!/@/.test(el("gdMdEmail").value)) msgs.push("담당 MD 파트너포털 이메일을 입력하세요");
     var tok = cleanToken(el("gdOpsToken").value), exp = tokenExp(tok);
-    var canAutoLogin = !!(el("gdOpsId").value.trim() && el("gdOpsPw").value);
-    if (!tok && !canAutoLogin) msgs.push("컬리옵스 비밀번호를 입력하세요");
-    else if (tok && exp && exp < Date.now() && !canAutoLogin) msgs.push("컬리옵스 로그인이 만료됐습니다. 비밀번호를 입력하세요");
+    if (!tok) msgs.push("컬리옵스 토큰을 붙여 넣으세요");
+    else if (exp && exp < Date.now()) msgs.push("컬리옵스 토큰이 만료됐습니다. 다시 복사해 넣으세요");
     el("gdTokenInfo").textContent = tok ? (tokenWho(tok) || "사용자 확인 불가") + (exp ? " · 만료 " + new Date(exp).toLocaleTimeString("ko-KR", { hour12: false }) : "") : "-";
     el("gdOpsCard").classList.toggle("show", !!tok && !(exp && exp < Date.now()));
     if (!daysVal("orderDays") || !daysVal("deliveryDays")) msgs.push("발주 가능 요일·납품 요일을 하나 이상 고르세요");
@@ -388,7 +367,7 @@
       orderDays: daysVal("orderDays"), deliveryDays: daysVal("deliveryDays"),
       taxType: el("gdTax").value, storageType: el("gdStorage").value || "냉장",
       expirationDays: Number(el("gdExp").value), sellAvailableDays: Number(el("gdAvail").value), sellDeadlineDays: Number(el("gdDead").value),
-      price: Number(el("gdPrice").value), estimateType: el("gdEstType").value === "EVENT" ? "EVENT" : "NORMAL", estimateTo: el("gdEstTo").value, proposalName: el("gdProposal").value.trim(), opsToken: cleanToken(el("gdOpsToken").value), opsId: el("gdOpsId").value.trim(), opsPw: el("gdOpsPw").value
+      price: Number(el("gdPrice").value), estimateType: el("gdEstType").value === "EVENT" ? "EVENT" : "NORMAL", estimateTo: el("gdEstTo").value, proposalName: el("gdProposal").value.trim(), opsToken: cleanToken(el("gdOpsToken").value)
     };
     c.mdCode = codeOf(lookup.md, c.mdName);
     c.amdCode = codeOf(lookup.amd, c.amdName) || c.mdCode;
@@ -397,7 +376,7 @@
   }
   function saveForm() {
     var f = {};
-    ["gdSupId", "gdOpsId", "gdCount", "gdPrefix", "gdTax", "gdStorage", "gdExp", "gdAvail", "gdDead", "gdShip", "gdLead", "gdMoq", "gdCapa", "gdPrice", "gdEstType", "gdMdEmail"].forEach(function (id) { f[id] = el(id).value; });
+    ["gdSupId", "gdCount", "gdPrefix", "gdTax", "gdStorage", "gdExp", "gdAvail", "gdDead", "gdShip", "gdLead", "gdMoq", "gdCapa", "gdPrice", "gdEstType", "gdMdEmail"].forEach(function (id) { f[id] = el(id).value; });
     f.mdName = el("gdMd").value; f.amdName = el("gdAmd").value; f.poName = el("gdPo").value;
     f.orderDays = daysVal("orderDays"); f.deliveryDays = daysVal("deliveryDays");
     saveJson(FORM_KEY, f);
@@ -430,20 +409,13 @@
     el("gdResult").className = "result-card"; el("gdLog").innerHTML = "";
     STEPS.forEach(function (s) { setStep(s[0], resume && state.done.indexOf(s[0]) >= 0 ? "done" : ""); });
 
-    // 5번 카드에서 로그인해 받은 토큰(또는 직접 붙여 넣은 토큰)을 쓴다
+    // 5번 카드에 붙여 넣은 컬리옵스 토큰을 쓴다
     var opsChecked = false;
     var ops = async function () {
       if (!opsChecked) {
-        var ex = tokenExp(cfg.opsToken);
-        if ((!cfg.opsToken || (ex && ex < Date.now())) && cfg.opsId && cfg.opsPw) {
-          cfg.opsToken = await api.opsLogin(cfg.opsId, cfg.opsPw);
-          el("gdOpsToken").value = cfg.opsToken;
-          try { sessionStorage.setItem("goodsRegOpsToken", cfg.opsToken); } catch (e) {}
-          glog("컬리옵스 로그인: " + cfg.opsId);
-        }
         var r = await api.ops(cfg.opsToken, "/v1/ops/skus?skuPartyType=1PL&cursor=0&limit=1");
-        if (r.status !== 200) throw new Error("컬리옵스 로그인 정보를 쓸 수 없습니다(" + r.status + "). 다시 로그인하세요");
-        glog("컬리옵스 로그인 확인: " + (tokenWho(cfg.opsToken) || "OK"));
+        if (r.status !== 200) throw new Error("컬리옵스 토큰을 쓸 수 없습니다(" + r.status + "). 다시 복사해 넣으세요");
+        glog("컬리옵스 토큰 확인: " + (tokenWho(cfg.opsToken) || "OK"));
         opsChecked = true;
       }
       return cfg.opsToken;
@@ -618,22 +590,6 @@
     el("gdBookmarklet").addEventListener("click", function (e) { e.preventDefault(); alert("이 버튼은 북마크바로 끌어다 놓고, 컬리옵스 탭에서 누르세요"); });
     try { el("gdOpsToken").value = sessionStorage.getItem("goodsRegOpsToken") || ""; } catch (e) {}
     el("gdOpsToken").addEventListener("input", function () { try { sessionStorage.setItem("goodsRegOpsToken", cleanToken(el("gdOpsToken").value)); } catch (e) {} });
-    var doOpsLogin = async function () {
-      var id = el("gdOpsId").value.trim(), pw = el("gdOpsPw").value, btn = el("gdOpsLoginBtn"), msg = el("gdOpsLoginMsg");
-      if (!id || !pw) { msg.style.color = "var(--red)"; msg.textContent = "컬리옵스 아이디와 비밀번호를 입력하세요"; return; }
-      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; msg.textContent = "";
-      try {
-        var t = await api.opsLogin(id, pw);
-        el("gdOpsToken").value = t;
-        try { sessionStorage.setItem("goodsRegOpsToken", t); } catch (e) {}
-      } catch (e) {
-        msg.style.color = "var(--red)";
-        msg.textContent = /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "컬리옵스 로그인 서버에 연결하지 못했습니다. 사내망 연결을 확인하거나, 아래 '토큰 직접 붙여 넣기'를 이용하세요" : e.message;
-        if (e.originBlocked) { var dt = el("gdOpsToken").closest("details"); if (dt) dt.open = true; }
-      } finally { btn.disabled = false; btn.textContent = "로그인"; validate(); }
-    };
-    el("gdOpsLoginBtn").addEventListener("click", doOpsLogin);
-    el("gdOpsPw").addEventListener("keydown", function (e) { if (e.key === "Enter") doOpsLogin(); });
     el("gdMd").addEventListener("change", onMdChange);
     var estHint = function () {
       var ev = el("gdEstType").value === "EVENT";

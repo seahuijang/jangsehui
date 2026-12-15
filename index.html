@@ -660,24 +660,16 @@ table.pgrid .del:hover{color:var(--red)}
 
   <div class="card">
     <div class="card-title"><span class="num">5</span>로그인 정보</div>
-    <div class="login-row">
-      <div class="field"><label>컬리옵스 아이디</label><input type="text" id="gdOpsId" value="p3_qa2_1pl_master" autocomplete="off"></div>
-      <div class="field"><label>컬리옵스 비밀번호</label><input type="password" id="gdOpsPw" autocomplete="off"></div>
-      <button class="btn btn-primary" type="button" id="gdOpsLoginBtn">로그인</button>
-    </div>
+    <div class="field"><label>컬리옵스 로그인 토큰</label><input type="password" class="mono" id="gdOpsToken" placeholder="아래 방법으로 복사해 붙여 넣기" autocomplete="off"></div>
     <div class="auth-card emp" id="gdOpsCard"><div class="avatar emp">O</div><div><p style="font-size:13px;color:var(--green);font-weight:500">컬리옵스 연결됨</p><span class="mono" style="font-size:11px;color:var(--text3)" id="gdTokenInfo">-</span></div></div>
-    <p class="hint" id="gdOpsLoginMsg"></p>
-    <p class="hint">비밀번호만 입력해 두면 [실행]을 누를 때 자동으로 로그인합니다. [로그인]은 미리 확인하고 싶을 때만 누르세요. 비밀번호는 저장하지 않으며, 로그인 상태는 이 탭을 닫으면 지워집니다. 실행 중 '인증 만료(401)'가 나오면 [멈춘 단계부터 이어서]를 누르세요.</p>
+    <div class="hint" style="line-height:1.8;margin-top:8px">
+      이미 로그인한 컬리옵스의 토큰을 그대로 씁니다(그쪽 로그인은 끊기지 않습니다).<br>
+      ① 이 버튼을 북마크바로 끌어다 놓기 → <a class="gd-bm" id="gdBookmarklet" href="#">컬리옵스 토큰 복사</a><br>
+      ② <a href="https://ops-center.stg.kurlycorp.kr" target="_blank" rel="noopener">STG 컬리옵스</a>에 로그인한 탭에서 북마크 누르기 → ③ 위 칸에 붙여 넣기(⌘V)<br>
+      토큰은 이 탭을 닫으면 지워집니다. 실행 중 '인증 만료(401)'가 나오면 토큰을 다시 복사해 넣고 [멈춘 단계부터 이어서]를 누르세요.
+    </div>
     <div class="divider"></div>
     <div class="field"><label>담당 MD 파트너포털 이메일 (견적 승인)</label><input type="email" id="gdMdEmail" placeholder="담당 MD를 고르면 자동 입력"></div>
-    <details style="margin-top:14px"><summary style="font-size:12px;color:var(--text3);cursor:pointer">로그인이 안 될 때: 컬리옵스 토큰 직접 붙여 넣기</summary>
-      <div class="field" style="margin-top:10px"><label>컬리옵스 로그인 토큰</label><input type="password" class="mono" id="gdOpsToken" placeholder="아래 방법으로 복사해 붙여 넣기" autocomplete="off"></div>
-      <div class="hint" style="line-height:1.8;margin-top:8px">
-        이미 로그인한 컬리옵스의 토큰을 그대로 씁니다(그쪽 로그인은 끊기지 않습니다).<br>
-        ① 이 버튼을 북마크바로 끌어다 놓기 → <a class="gd-bm" id="gdBookmarklet" href="#">컬리옵스 토큰 복사</a><br>
-        ② <a href="https://ops-center.stg.kurlycorp.kr" target="_blank" rel="noopener">STG 컬리옵스</a>에 로그인한 탭에서 북마크 누르기 → ③ 위 칸에 붙여 넣기(⌘V)
-      </div>
-    </details>
   </div>
 
   <div class="card amber">
