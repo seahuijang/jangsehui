@@ -171,7 +171,9 @@
         r = await tryLogin(true);
         token = r.data && r.data.data && r.data.data.accessToken;
       }
-      if (!token) throw new Error("컬리옵스 로그인 실패(" + id + "): " + msgOf(r));
+      // 컬리옵스 로그인 서버는 등록되지 않은 페이지 주소에서 온 로그인을 막는다(2006)
+      if (!token && r.data && r.data.failCode === 2006) { var oe = new Error("컬리옵스 로그인 서버가 이 페이지 주소에서의 로그인을 허용하지 않습니다(2006). 아래 '토큰 직접 붙여 넣기'를 이용하세요"); oe.originBlocked = true; throw oe; }
+      if (!token) throw new Error("컬리옵스 로그인 실패(" + id + "): " + msgOf(r) + (r.data && r.data.failCode ? " [" + r.data.failCode + "]" : ""));
       return token;
     },
     ops: async function (token, url, opt) {
@@ -627,6 +629,7 @@
       } catch (e) {
         msg.style.color = "var(--red)";
         msg.textContent = /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "컬리옵스 로그인 서버에 연결하지 못했습니다. 사내망 연결을 확인하거나, 아래 '토큰 직접 붙여 넣기'를 이용하세요" : e.message;
+        if (e.originBlocked) { var dt = el("gdOpsToken").closest("details"); if (dt) dt.open = true; }
       } finally { btn.disabled = false; btn.textContent = "로그인"; validate(); }
     };
     el("gdOpsLoginBtn").addEventListener("click", doOpsLogin);
