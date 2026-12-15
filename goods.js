@@ -399,7 +399,15 @@
           return { code: r.code, name: r.name || prefix + r.code, taxType: r.tax || cfg.taxType, price: Number(String(r.price || "").replace(/,/g, "")) || cfg.price, barcode: "88099" + String(base + i * 37).slice(-8) };
         })
       };
-      state.proposalName = (cfg.proposalName || (state.items.length > 1 ? prefix + "견적" : state.items[0].code + "_견적")).slice(0, 20);
+      if (cfg.proposalName) {
+        state.proposalName = cfg.proposalName.slice(0, 20);
+      } else if (state.items.length > 1) {
+        // 여러 건을 한 번에 만들 때는 같은 날 반복 실행해도 이름이 겹치지 않도록 시·분·초를 붙인다(20자 안에서 접미사는 보존)
+        var now = new Date(), p = function (n) { return String(n).padStart(2, "0"); }, sfx = "_" + p(now.getHours()) + p(now.getMinutes()) + p(now.getSeconds());
+        state.proposalName = (prefix + "견적").slice(0, 20 - sfx.length) + sfx;
+      } else {
+        state.proposalName = (state.items[0].code + "_견적").slice(0, 20);
+      }
       resume = false;
     }
     var save = function () { saveJson(STATE_KEY, state); };
@@ -493,8 +501,12 @@
         var est = await api.createEstimate(sup.token, sup.supplierId, state.proposalName, lines, cfg.estimateType, cfg.estimateTo);
         state.estimateCode = est && est.estimateCode;
         if (!state.estimateCode) {
+          // 같은 이름(같은 날 반복 실행 등)이 여러 건이면 방금 만든 가장 최근 건(estimateId 최대)을 고른다
           var emp = await api.staffLogin(cfg.mdEmail);
-          var hit = await until(async function () { return (await api.findEstimate(emp.token, "estimateName=" + encodeURIComponent(state.proposalName))).find(function (e) { return e.estimateName === state.proposalName; }); }, 30000, 2000);
+          var hit = await until(async function () {
+            var same = (await api.findEstimate(emp.token, "estimateName=" + encodeURIComponent(state.proposalName))).filter(function (e) { return e.estimateName === state.proposalName; });
+            return same.sort(function (a, b) { return (b.estimateId || 0) - (a.estimateId || 0); })[0] || null;
+          }, 30000, 2000);
           state.estimateCode = hit && hit.estimateCode;
         }
         if (!state.estimateCode) throw new Stop("등록한 견적서 코드를 찾지 못했습니다");
