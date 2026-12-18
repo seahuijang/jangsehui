@@ -403,9 +403,10 @@ table.pgrid .del:hover{color:var(--red)}
   <div class="card" id="orderOptionsCard" style="display:none">
     <div class="card-title"><span class="num">3</span>발주 옵션</div>
     <p class="hint" style="margin-bottom:10px">발주 정보를 선택하여 입력해주세요. 선택된 입고지만 발주 처리됩니다.</p>
-    <div class="grid2" style="margin-bottom:14px">
+    <div class="grid3" style="margin-bottom:14px">
       <div class="field"><label>입고예정일</label><input id="recvDate" type="date" onchange="v2CheckCapa()"/><p class="hint">기본: 오늘 +1일</p></div>
       <div class="field"><label>수량</label><input id="quantity" type="number" value="1" min="1"/></div>
+      <div class="field"><label>확정 날짜 기준</label><select id="v2DateType"><option value="USE">소비기한</option><option value="MFG">제조일자</option></select><p class="hint">확정 가능한(컬리 승인 불필요) 날짜를 고른 기준으로 넣습니다</p></div>
     </div>
     <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.06em;margin-bottom:10px">입고지 선택</div>
     <div class="chip-grid" id="centerGrid"></div>
@@ -805,10 +806,13 @@ function recommendedDate(isUse,recv,availableDays,sellAvail,sellDead){
 }
 // V2 발주확정에 넣을 날짜를 고른다: 화면에서 '발주확정 가능'이면서 '컬리 승인 불필요'인 가장 이른 날짜
 // item: 발주 상품(sellAvailableDate·sellDeadlineDate·availableDays·latestExpirationDate·latestManufactureDate·salesProcess)
-function pickV2ExpirationDate(item,recv){
+// mode: 'USE'(소비기한) | 'MFG'(제조일자) — 어느 쪽을 넣든 확정 가능한(컬리 승인 불필요) 같은 날짜를 그 기준으로 표기한다
+function pickV2ExpirationDate(item,recv,mode){
+  mode=mode==="MFG"?"MFG":"USE";
   var A=item.sellAvailableDate,D=item.sellDeadlineDate,storeFirst=item.salesProcess==="STORE_FIRST";
   if(isNum(A)&&isNum(D)){
     A=Number(A);D=Number(D);
+    var span=A+D-1;                                        // 소비기한 = 제조일자 + 판매가능일수 + 판매마감일수 - 1
     var std=recommendedDate(true,recv,item.availableDays,A,D);
     if(item.latestExpirationDate&&String(item.latestExpirationDate).slice(0,10)>std)std=String(item.latestExpirationDate).slice(0,10);
     // 실판매가능일수 = 판매가능일수가 되는 날(입고예정일+판매마감일수+판매가능일수-1)부터 찾는다
@@ -816,13 +820,14 @@ function pickV2ExpirationDate(item,recv){
       var dt=addDays(recv,D+A-1+k);
       if(storeFirst&&addDays(dt,-D)===recv)continue;       // 후판매: 센터판매마감일 = 입고예정일이면 확정 불가
       if(k>0&&dt<std)continue;                              // 기준일자보다 이르면 컬리 승인 필요
-      return {useDate:dt,manufactureDate:null};
+      return mode==="MFG"?{useDate:null,manufactureDate:addDays(dt,-span)}:{useDate:dt,manufactureDate:null};
     }
   }
   if(isNum(A)){
     A=Number(A);
-    // 제조일자는 입고예정일보다 미래일 수 없다. 입고예정일 = 실판매가능일수 온전
+    // 판매마감일수 정보가 없어 소비기한을 역산할 수 없다 — 제조일자만 확정 가능하다
     if(storeFirst&&A===1)return {error:"후판매·판매가능일수 1일이라 확정 가능한 제조일자가 없습니다"};
+    if(mode==="USE")return {error:"판매마감일수가 없어 소비기한을 넣을 수 없습니다. '제조일자' 기준으로 확정하세요"};
     return {useDate:null,manufactureDate:recv};
   }
   return {error:"상품에 판매가능일수가 없어 소비기한/제조일자를 정할 수 없습니다(파트너포털에서도 발주확정 불가)"};
@@ -1824,10 +1829,10 @@ async function runAll(){if(!v2empToken)return;
     var tr=await api(escm+"/api-purchase/v2/purchase-order-plan-goods/receiving-times?scheduledReceivingDate="+sDate,{headers:{Authorization:"Bearer "+supToken}});
     var rt=tr.data&&tr.data.data&&tr.data.data.receivingTime||{};var at=[];Object.keys(rt).forEach(function(fc){Object.keys(rt[fc]).forEach(function(dk){rt[fc][dk].forEach(function(t){at.push({fc:fc,dock:dk,id:t.rmsOperationTimeId,from:t.receivingTimeFrom,to:t.receivingTimeTo,wp:t.hasWaypoint,parcel:t.parcelYn})})})});
     // 소비기한/제조일자: 상품별로 화면 규칙(발주확정 가능·컬리 승인 불필요)에 맞는 날짜를 고른다
-    var dateById={},dateErr=[];
+    var dateById={},dateErr=[],dateMode=($("v2DateType")&&$("v2DateType").value==="MFG")?"MFG":"USE";
     cr.forEach(function(c){
       if(exclExp){dateById[c.neoPurchaseOrderPlanGoodsId]={useDate:null,manufactureDate:null};return}
-      var r=pickV2ExpirationDate(c,c.scheduledReceivingDate||sDate);
+      var r=pickV2ExpirationDate(c,c.scheduledReceivingDate||sDate,dateMode);
       if(r.error)dateErr.push(c.masterCode+" "+(c.goodsName||"")+": "+r.error);else dateById[c.neoPurchaseOrderPlanGoodsId]=r;
     });
     if(dateErr.length)throw new Error("소비기한/제조일자를 정할 수 없는 상품이 있습니다 — "+dateErr.join(" / "));
