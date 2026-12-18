@@ -1872,15 +1872,18 @@ async function runAll(){if(!v2empToken)return;
     var beforeCodes=(beforeRes.data&&beforeRes.data.data||[]).map(function(s){return s.neoPurchaseOrderStatementCode});
 
     // 확정서 생성
-    await api(escm+"/api-purchase/v2/purchase-order-statement/selections",{method:"POST",headers:{Authorization:"Bearer "+supToken},body:{neoPurchaseOrderPlanGoodsIds:cIds,selectedNeoPurchaseOrderStatementCodes:selectedMCodes}});
+    var mkRes=await api(escm+"/api-purchase/v2/purchase-order-statement/selections",{method:"POST",headers:{Authorization:"Bearer "+supToken},body:{neoPurchaseOrderPlanGoodsIds:cIds,selectedNeoPurchaseOrderStatementCodes:selectedMCodes}});
+    log("[DEBUG] selections 응답: "+JSON.stringify(mkRes.data).substring(0,300),"info");
 
     // 생성 후 거래명세서 코드 스냅샷
     await sleep(500);
     var afterRes=await api(escm+"/api-purchase/v2/purchase-order-statement?scheduledReceivingDateFrom="+sDate+"&scheduledReceivingDateTo="+sDate+"&currentPage=1&limit=200",{headers:{Authorization:"Bearer "+supToken}});
     var afterCodes=(afterRes.data&&afterRes.data.data||[]).map(function(s){return s.neoPurchaseOrderStatementCode});
 
-    // 차집합 = 이번에 새로 생성된 코드
+    // 차집합 = 이번에 새로 생성된 코드. 기존 명세서에 병합한 경우에는 새 코드가 없으므로 병합한 코드를 함께 센다
     var createdCodes=afterCodes.filter(function(c){return beforeCodes.indexOf(c)<0});
+    var stmtCodes=createdCodes.slice();
+    selectedMCodes.forEach(function(c){if(c&&stmtCodes.indexOf(c)<0)stmtCodes.push(c)});
     setFS(5,"done");
     var kv=$("resultKv");kv.innerHTML="";
     [["등록자",v2empName],["입고예정일",sDate],["상품",gd.length+"건"],["입고지",selFD.map(function(x){return x.fc+"/"+x.dock}).join(", ")],["확정",ul.length+"건"]].forEach(function(p){kv.innerHTML+="<dt>"+p[0]+"</dt><dd>"+p[1]+"</dd>"});
@@ -1890,8 +1893,8 @@ async function runAll(){if(!v2empToken)return;
     // 발주상품 ID + 코드
     var planGoodsInfo=confirmedGoods.map(function(c){return (c.neoPurchaseOrderPlanGoodsCode||"-")+" (ID: "+c.neoPurchaseOrderPlanGoodsId+")"}).join("<br/>");
     kv.innerHTML+="<dt>발주상품코드</dt><dd>"+(planGoodsInfo||"-")+"</dd>";
-    kv.innerHTML+="<dt>거래명세서</dt><dd>"+(createdCodes.length?createdCodes.join(", "):"코드 확인 필요")+"</dd>";
-    $("resultCard").style.display="block";$("resultCard").scrollIntoView({behavior:"smooth"});log("✓ 완료! 거래명세서 "+createdCodes.length+"건","ok");
+    kv.innerHTML+="<dt>거래명세서</dt><dd>"+(stmtCodes.length?stmtCodes.join(", ")+(selectedMCodes.length?" (기존 병합)":""):"코드 확인 필요")+"</dd>";
+    $("resultCard").style.display="block";$("resultCard").scrollIntoView({behavior:"smooth"});log("✓ 완료! 거래명세서 "+stmtCodes.length+"건"+(selectedMCodes.length?" (기존 명세서에 병합)":""),"ok");
   }catch(e){log("❌ "+e.message,"err")}finally{btn.disabled=false;btn.textContent="전체 플로우 실행"}}
 
 // ═══════════ 초기화 ═══════════
