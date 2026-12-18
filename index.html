@@ -1873,16 +1873,35 @@ async function runAll(){if(!v2empToken)return;
 
     // 확정서 생성
     var mkRes=await api(escm+"/api-purchase/v2/purchase-order-statement/selections",{method:"POST",headers:{Authorization:"Bearer "+supToken},body:{neoPurchaseOrderPlanGoodsIds:cIds,selectedNeoPurchaseOrderStatementCodes:selectedMCodes}});
-    log("[DEBUG] selections 응답: "+JSON.stringify(mkRes.data).substring(0,300),"info");
+    if(mkRes.status!==200&&mkRes.status!==201)throw new Error("거래명세서 생성 실패 "+mkRes.status+": "+JSON.stringify(mkRes.data).substring(0,300));
+    log("[DEBUG] selections 응답: "+JSON.stringify(mkRes.data).substring(0,500),"info");
 
-    // 생성 후 거래명세서 코드 스냅샷
-    await sleep(500);
-    var afterRes=await api(escm+"/api-purchase/v2/purchase-order-statement?scheduledReceivingDateFrom="+sDate+"&scheduledReceivingDateTo="+sDate+"&currentPage=1&limit=200",{headers:{Authorization:"Bearer "+supToken}});
-    var afterCodes=(afterRes.data&&afterRes.data.data||[]).map(function(s){return s.neoPurchaseOrderStatementCode});
+    // 1순위: 생성 응답 본문에서 거래명세서 코드를 직접 수집한다(응답 구조와 무관하게 재귀 탐색).
+    function collectStmtCodes(node,acc){
+      if(!node)return acc;
+      if(Array.isArray(node)){node.forEach(function(n){collectStmtCodes(n,acc)});return acc}
+      if(typeof node==="object"){Object.keys(node).forEach(function(k){
+        var v=node[k];
+        if((k==="neoPurchaseOrderStatementCode"||k==="statementCode")&&typeof v==="string"&&v){if(acc.indexOf(v)<0)acc.push(v)}
+        else if(typeof v==="object")collectStmtCodes(v,acc);
+      });return acc}
+      return acc;
+    }
+    var respCodes=collectStmtCodes(mkRes.data,[]);
 
-    // 차집합 = 이번에 새로 생성된 코드. 기존 명세서에 병합한 경우에는 새 코드가 없으므로 병합한 코드를 함께 센다
+    // 2순위: 생성 전후 목록 비교(차집합). 응답에 코드가 없을 때를 대비한 보조 수단.
+    await sleep(1200);
+    var afterCodes=[],_ap=1,_amore=true;
+    while(_amore){
+      var afterRes=await api(escm+"/api-purchase/v2/purchase-order-statement?scheduledReceivingDateFrom="+sDate+"&scheduledReceivingDateTo="+sDate+"&currentPage="+_ap+"&limit=200",{headers:{Authorization:"Bearer "+supToken}});
+      var _ad=afterRes.data&&afterRes.data.data||[];afterCodes=afterCodes.concat(_ad.map(function(s){return s.neoPurchaseOrderStatementCode}));
+      _amore=_ad.length===200;_ap++;
+    }
     var createdCodes=afterCodes.filter(function(c){return beforeCodes.indexOf(c)<0});
-    var stmtCodes=createdCodes.slice();
+
+    // 응답 코드 → 차집합 → 병합 코드 순으로 합산한다.
+    var stmtCodes=respCodes.slice();
+    createdCodes.forEach(function(c){if(c&&stmtCodes.indexOf(c)<0)stmtCodes.push(c)});
     selectedMCodes.forEach(function(c){if(c&&stmtCodes.indexOf(c)<0)stmtCodes.push(c)});
     setFS(5,"done");
     var kv=$("resultKv");kv.innerHTML="";
